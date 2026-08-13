@@ -179,6 +179,10 @@ export default function Board() {
         )}
       </main>
 
+      <footer className="border-t border-slate-200/80 bg-white/70 px-4 py-5 text-center text-xs text-slate-500">
+        00000
+      </footer>
+
       <FloatingActionButton onClick={() => setFormOpen(true)} />
       <MemoFormModal
         open={formOpen}

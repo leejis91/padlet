@@ -1,8 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
-export const ADMIN_COOKIE = "mindlet_admin";
-const SESSION_VALUE = "mindlet-admin-v1";
+export const ADMIN_COOKIE = "jins_admin";
+const SESSION_VALUE = "jins-admin-v1";
 
 function signingSecret() {
   const secret =

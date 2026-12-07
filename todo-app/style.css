@@ -1,0 +1,350 @@
+:root {
+  /* 카테고리 색상 */
+  --color-work: #e8742c;      /* 업무: 주황 */
+  --color-personal: #1f9d6b;  /* 개인: 초록 */
+  --color-study: #1f3a68;     /* 공부: 남색 */
+  --color-overall: #2b78d6;   /* 전체 진행률: 파랑 */
+
+  --text: #1f2328;
+  --text-muted: #6b7280;
+  --border: #d9dde3;
+  --track: #e6e8ec;
+  --surface: #ffffff;
+  --surface-soft: #f5f6f8;
+  --page: #eef0f3;
+  --radius: 12px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px 12px;
+  background: var(--page);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+    "Noto Sans KR", sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-overall);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* 카드 */
+.card {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* 1. 헤더 */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.header__title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.header__date,
+.header__remaining {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.header__remaining {
+  white-space: nowrap;
+  padding-top: 6px;
+}
+
+/* 2. 진행률 */
+.progress {
+  padding: 16px;
+  margin-bottom: 20px;
+  background: var(--surface-soft);
+  border-radius: var(--radius);
+}
+
+.progress__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.bar {
+  overflow: hidden;
+  background: var(--track);
+  border-radius: 999px;
+}
+
+.bar--overall {
+  height: 10px;
+}
+
+.bar--small {
+  height: 6px;
+}
+
+.bar__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-overall);
+  transition: width 0.3s ease;
+}
+
+.progress__categories {
+  display: grid;
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cat-progress {
+  display: grid;
+  grid-template-columns: 36px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.cat-progress__value {
+  min-width: 72px;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+.cat-progress[data-category="work"] .bar__fill { background: var(--color-work); }
+.cat-progress[data-category="personal"] .bar__fill { background: var(--color-personal); }
+.cat-progress[data-category="study"] .bar__fill { background: var(--color-study); }
+
+/* 버튼 */
+.btn {
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+
+.btn--primary {
+  padding: 0 18px;
+  border-radius: 8px;
+  background: var(--color-overall);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn--primary:hover {
+  filter: brightness(0.95);
+}
+
+.btn--text {
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.btn--text:hover {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+/* 3. 입력 영역 */
+.add-form {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.add-form__input,
+.add-form__select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.add-form__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-form__select {
+  flex: none;
+}
+
+/* 4. 필터 탭 */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.filter {
+  padding: 4px 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.filter.active {
+  border-color: var(--color-overall);
+  background: var(--color-overall);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 5. 할 일 목록 */
+.todo-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.todo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.todo__check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--color-overall);
+  cursor: pointer;
+}
+
+.todo__title {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.todo__actions {
+  display: flex;
+  flex: none;
+}
+
+.todo.completed .todo__title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.todo.completed .badge {
+  opacity: 0.6;
+}
+
+/* 카테고리 배지 */
+.badge {
+  flex: none;
+  padding: 1px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.badge--work { color: var(--color-work); }
+.badge--personal { color: var(--color-personal); }
+.badge--study { color: var(--color-study); }
+
+/* 6. 하단 */
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+/* 좁은 화면 */
+@media (max-width: 420px) {
+  body {
+    padding: 12px 8px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .add-form {
+    flex-wrap: wrap;
+  }
+
+  .add-form__input {
+    flex-basis: 100%;
+  }
+
+  .add-form__select {
+    flex: 1;
+  }
+
+  .btn--primary {
+    height: 40px;
+  }
+
+  .todo {
+    flex-wrap: wrap;
+  }
+
+  .todo__title {
+    flex-basis: calc(100% - 28px);
+  }
+
+  .todo .badge {
+    margin-left: 28px;
+  }
+
+  .todo__actions {
+    margin-left: auto;
+  }
+}

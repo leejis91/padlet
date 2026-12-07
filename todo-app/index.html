@@ -81,35 +81,7 @@
 
     <!-- 5. 할 일 목록 -->
     <ul class="todo-list" id="todo-list">
-      <!-- 예시 항목: 2단계에서 JS 렌더링으로 교체 -->
-      <li class="todo" data-id="sample-1">
-        <input class="todo__check" type="checkbox" aria-label="'주간 보고서 작성' 완료">
-        <span class="todo__title">주간 보고서 작성</span>
-        <span class="badge badge--work">업무</span>
-        <div class="todo__actions">
-          <button class="btn btn--text" type="button" data-action="edit">수정</button>
-          <button class="btn btn--text" type="button" data-action="delete">삭제</button>
-        </div>
-      </li>
-      <li class="todo" data-id="sample-2">
-        <input class="todo__check" type="checkbox" aria-label="'영어 단어 30개 외우기' 완료">
-        <span class="todo__title">영어 단어 30개 외우기</span>
-        <span class="badge badge--study">공부</span>
-        <div class="todo__actions">
-          <button class="btn btn--text" type="button" data-action="edit">수정</button>
-          <button class="btn btn--text" type="button" data-action="delete">삭제</button>
-        </div>
-      </li>
-      <li class="todo completed" data-id="sample-3">
-        <input class="todo__check" type="checkbox" checked aria-label="'장보기' 완료">
-        <span class="todo__title">장보기</span>
-        <span class="badge badge--personal">개인</span>
-        <div class="todo__actions">
-          <button class="btn btn--text" type="button" data-action="edit">수정</button>
-          <button class="btn btn--text" type="button" data-action="delete">삭제</button>
-        </div>
-      </li>
-      <!-- /예시 항목 -->
+      <!-- 항목은 app.js의 render()가 그린다 -->
     </ul>
 
     <!-- 6. 하단 -->

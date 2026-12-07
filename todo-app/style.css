@@ -348,3 +348,12 @@ select {
     margin-left: auto;
   }
 }
+
+/* 빈 목록 안내 */
+.todo-list__empty {
+  padding: 32px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--text-muted);
+  text-align: center;
+}

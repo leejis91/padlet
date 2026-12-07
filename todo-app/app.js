@@ -1,24 +1,19 @@
 "use strict";
 
-/* ===== 상수 ===== */
+/* ===== 상수와 상태 ===== */
 
 const STORAGE_KEY = "todo-app:v1";
 const BACKUP_KEY = "todo-app:v1:backup";
 const MAX_TITLE = 100;
+const CATEGORIES = { work: "업무", personal: "개인", study: "공부" };
 
-const CATEGORIES = {
-  work: "업무",
-  personal: "개인",
-  study: "공부",
-};
+const isCategory = (value) => Object.prototype.hasOwnProperty.call(CATEGORIES, value);
+const isFilter = (value) => value === "all" || isCategory(value);
+const cleanTitle = (title) => String(title).trim().slice(0, MAX_TITLE);
 
-/* ===== 상태 ===== */
+const defaultState = () => ({ version: 1, filter: "all", lastCategory: "work", todos: [] });
 
-function createDefaultState() {
-  return { version: 1, filter: "all", lastCategory: "work", todos: [] };
-}
-
-let state = createDefaultState();
+let state = defaultState();
 
 /* 화면 전용 상태: 저장하지 않는다 */
 let editingId = null; // 편집 중인 항목 id
@@ -26,25 +21,42 @@ let pendingFocus = null; // render() 직후 포커스를 줄 요소의 선택자
 
 /* ===== 저장 ===== */
 
+/** 저장 데이터나 백업 파일의 todos를 검사해 정리한다. 하나라도 잘못되면 null. */
+function normalizeTodos(list) {
+  if (!Array.isArray(list)) return null;
+  const valid = list.every((t) =>
+    t && typeof t.id === "string" && typeof t.title === "string" && cleanTitle(t.title) !== "" &&
+    isCategory(t.category) && typeof t.completed === "boolean"
+  );
+  if (!valid) return null;
+  return list.map((t) => ({
+    id: t.id,
+    title: cleanTitle(t.title),
+    category: t.category,
+    completed: t.completed,
+    createdAt: typeof t.createdAt === "number" ? t.createdAt : Date.now(),
+    completedAt: t.completed && typeof t.completedAt === "number" ? t.completedAt : null,
+  }));
+}
+
 function load() {
-  let raw;
+  let raw = null;
   try {
     raw = localStorage.getItem(STORAGE_KEY);
   } catch (err) {
     console.warn("localStorage를 읽을 수 없어 빈 목록으로 시작합니다.", err);
-    return createDefaultState();
   }
-  if (raw === null) return createDefaultState();
+  if (raw === null) return defaultState();
 
   try {
     const data = JSON.parse(raw);
-    if (!data || !Array.isArray(data.todos)) throw new Error("todos가 배열이 아닙니다.");
-    const base = createDefaultState();
+    const todos = normalizeTodos(data && data.todos);
+    if (!todos) throw new Error("todos 형식이 올바르지 않습니다.");
     return {
-      version: base.version,
-      filter: data.filter === "all" || data.filter in CATEGORIES ? data.filter : base.filter,
-      lastCategory: data.lastCategory in CATEGORIES ? data.lastCategory : base.lastCategory,
-      todos: data.todos,
+      ...defaultState(),
+      filter: isFilter(data.filter) ? data.filter : "all",
+      lastCategory: isCategory(data.lastCategory) ? data.lastCategory : "work",
+      todos,
     };
   } catch (err) {
     console.warn("저장된 데이터가 손상되어 백업 후 빈 목록으로 시작합니다.", err);
@@ -53,7 +65,7 @@ function load() {
     } catch (backupErr) {
       console.warn("손상된 데이터를 백업하지 못했습니다.", backupErr);
     }
-    return createDefaultState();
+    return defaultState();
   }
 }
 
@@ -70,35 +82,24 @@ function commit() {
   render();
 }
 
-/* ===== 상태 변경 ===== */
+/* ===== 상태 변경: 모두 마지막에 commit() ===== */
 
 function createId() {
-  if (window.crypto && typeof crypto.randomUUID === "function") {
-    return crypto.randomUUID();
-  }
+  if (window.crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
   return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
 }
 
-/** 할 일을 추가한다. 제목이 비어 있으면 false를 돌려준다. */
-function addTodo(title, category) {
-  const trimmed = title.trim().slice(0, MAX_TITLE);
-  if (!trimmed || !(category in CATEGORIES)) return false;
+const findTodo = (id) => state.todos.find((todo) => todo.id === id);
 
-  state.todos.push({
-    id: createId(),
-    title: trimmed,
-    category,
-    completed: false,
-    createdAt: Date.now(),
-    completedAt: null,
-  });
+/** 제목이 비어 있으면 추가하지 않고 false */
+function addTodo(title, category) {
+  const trimmed = cleanTitle(title);
+  if (!trimmed || !isCategory(category)) return false;
+  const now = Date.now();
+  state.todos.push({ id: createId(), title: trimmed, category, completed: false, createdAt: now, completedAt: null });
   state.lastCategory = category;
   commit();
   return true;
-}
-
-function findTodo(id) {
-  return state.todos.find((todo) => todo.id === id);
 }
 
 function toggleTodo(id) {
@@ -109,57 +110,61 @@ function toggleTodo(id) {
   commit();
 }
 
-/** 제목이 비어 있으면 바꾸지 않는다(삭제로 처리하지 않음). */
+/** 제목이 비어 있으면 바꾸지 않고 false (삭제로 처리하지 않음) */
 function updateTodo(id, title, category) {
   const todo = findTodo(id);
-  const trimmed = title.trim().slice(0, MAX_TITLE);
-  if (!todo || !trimmed || !(category in CATEGORIES)) return false;
+  const trimmed = cleanTitle(title);
+  if (!todo || !trimmed || !isCategory(category)) return false;
   todo.title = trimmed;
   todo.category = category;
   commit();
   return true;
 }
 
-function deleteTodo(id) {
-  state.todos = state.todos.filter((todo) => todo.id !== id);
+function removeTodos(predicate) {
+  state.todos = state.todos.filter((todo) => !predicate(todo));
+  commit();
+}
+
+function replaceTodos(todos) {
+  state.todos = todos;
+  editingId = null;
   commit();
 }
 
 function setFilter(filter) {
-  if (filter !== "all" && !(filter in CATEGORIES)) return;
+  if (!isFilter(filter)) return;
   state.filter = filter;
   commit();
 }
 
 function setLastCategory(category) {
-  if (!(category in CATEGORIES) || state.lastCategory === category) return;
+  if (!isCategory(category) || state.lastCategory === category) return;
   state.lastCategory = category;
   commit();
 }
 
-/* ===== 렌더링 ===== */
+/* ===== 렌더링: state만 보고 다시 그린다 ===== */
 
+const $ = (selector) => document.querySelector(selector);
 const els = {
-  form: document.getElementById("add-form"),
-  title: document.getElementById("new-title"),
-  category: document.getElementById("new-category"),
-  list: document.getElementById("todo-list"),
-  today: document.getElementById("today"),
-  remaining: document.getElementById("remaining-count"),
-  overallValue: document.getElementById("overall-value"),
-  overallBar: document.getElementById("overall-bar"),
-  allDone: document.getElementById("all-done"),
-  filters: document.querySelector(".filters"),
+  form: $("#add-form"),
+  title: $("#new-title"),
+  category: $("#new-category"),
+  list: $("#todo-list"),
+  today: $("#today"),
+  remaining: $("#remaining-count"),
+  overallValue: $("#overall-value"),
+  overallBar: $("#overall-bar"),
+  allDone: $("#all-done"),
+  filters: $(".filters"),
+  clearCompleted: $("#clear-completed"),
+  exportBtn: $("#export-btn"),
+  importBtn: $("#import-btn"),
+  importFile: $("#import-file"),
 };
 
-/** 미완료 먼저, 그 안에서는 createdAt 오름차순 */
-function sortTodos(todos) {
-  return todos.slice().sort((a, b) => {
-    if (a.completed !== b.completed) return a.completed ? 1 : -1;
-    return a.createdAt - b.createdAt;
-  });
-}
-
+/** 사용자 입력은 항상 textContent로 넣는다(XSS 방지). */
 function el(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -167,7 +172,7 @@ function el(tag, className, text) {
   return node;
 }
 
-function button(text, action, label) {
+function actionButton(text, action, label) {
   const btn = el("button", "btn btn--text", text);
   btn.type = "button";
   btn.dataset.action = action;
@@ -175,130 +180,106 @@ function button(text, action, label) {
   return btn;
 }
 
-function categorySelect(className, value) {
-  const select = el("select", className);
-  Object.keys(CATEGORIES).forEach((key) => {
-    const option = el("option", "", CATEGORIES[key]);
-    option.value = key;
-    select.append(option);
-  });
-  select.value = value;
-  return select;
-}
-
-function renderEditingTodo(todo) {
-  const li = el("li", "todo editing");
-  li.dataset.id = todo.id;
-
-  const input = el("input", "todo__edit-input");
-  input.type = "text";
-  input.value = todo.title;
-  input.maxLength = MAX_TITLE;
-  input.setAttribute("aria-label", "할 일 제목 수정 (Enter 저장, Esc 취소)");
-
-  const select = categorySelect("todo__edit-category", todo.category);
-  select.setAttribute("aria-label", "카테고리 수정");
-
-  li.append(input, select);
-  return li;
-}
+const itemSelector = (id, part) => `[data-id="${CSS.escape(id)}"] ${part}`;
 
 function renderTodo(todo) {
-  if (todo.id === editingId) return renderEditingTodo(todo);
-
-  const li = el("li", todo.completed ? "todo completed" : "todo");
+  const li = el("li", "todo");
   li.dataset.id = todo.id;
 
+  if (todo.id === editingId) {
+    li.classList.add("editing");
+    const input = el("input", "todo__edit-input");
+    input.value = todo.title;
+    input.maxLength = MAX_TITLE;
+    input.setAttribute("aria-label", "할 일 제목 수정 (Enter 저장, Esc 취소)");
+    const select = el("select", "todo__edit-category");
+    select.setAttribute("aria-label", "카테고리 수정");
+    Object.entries(CATEGORIES).forEach(([key, name]) => {
+      const option = el("option", "", name);
+      option.value = key;
+      select.append(option);
+    });
+    select.value = todo.category;
+    li.append(input, select);
+    return li;
+  }
+
+  li.classList.toggle("completed", todo.completed);
   const check = el("input", "todo__check");
   check.type = "checkbox";
   check.checked = todo.completed;
   check.setAttribute("aria-label", `'${todo.title}' 완료`);
-
   const title = el("span", "todo__title", todo.title);
   title.title = "더블클릭하여 수정";
-  const badge = el("span", `badge badge--${todo.category}`, CATEGORIES[todo.category]);
-
   const actions = el("div", "todo__actions");
   actions.append(
-    button("수정", "edit", `'${todo.title}' 수정`),
-    button("삭제", "delete", `'${todo.title}' 삭제`)
+    actionButton("수정", "edit", `'${todo.title}' 수정`),
+    actionButton("삭제", "delete", `'${todo.title}' 삭제`)
   );
-
-  li.append(check, title, badge, actions);
+  li.append(check, title, el("span", `badge badge--${todo.category}`, CATEGORIES[todo.category]), actions);
   return li;
 }
 
-/** render() 후 지정된 요소로 포커스를 옮긴다(다시 그리면 포커스가 사라지므로). */
-function applyPendingFocus() {
-  if (!pendingFocus) return;
-  const target = document.querySelector(pendingFocus);
-  pendingFocus = null;
-  if (!target) return;
-  target.focus();
-  if (target.classList.contains("todo__edit-input")) target.select();
-}
-
-/** 완료 수, 전체 수, 퍼센트(0으로 나누지 않음) */
+/** 완료 수, 전체 수, 퍼센트(항목이 없으면 0%) */
 function stats(todos) {
   const total = todos.length;
   const done = todos.filter((todo) => todo.completed).length;
   return { total, done, percent: total === 0 ? 0 : Math.round((done / total) * 100) };
 }
 
-function setBar(barEl, percent) {
-  barEl.parentElement.setAttribute("aria-valuenow", String(percent));
-  barEl.style.width = percent + "%";
+function setBar(fill, percent) {
+  fill.parentElement.setAttribute("aria-valuenow", String(percent));
+  fill.style.width = percent + "%";
 }
 
 function renderProgress() {
-  const overall = stats(state.todos);
-  els.overallValue.textContent = `${overall.done} / ${overall.total} 완료 · ${overall.percent}%`;
-  setBar(els.overallBar, overall.percent);
-  els.allDone.hidden = !(overall.total > 0 && overall.done === overall.total);
-  els.remaining.textContent = String(overall.total - overall.done);
+  const all = stats(state.todos);
+  els.overallValue.textContent = `${all.done} / ${all.total} 완료 · ${all.percent}%`;
+  setBar(els.overallBar, all.percent);
+  els.allDone.hidden = !(all.total > 0 && all.done === all.total);
+  els.remaining.textContent = String(all.total - all.done);
+  els.clearCompleted.disabled = all.done === 0;
 
   Object.keys(CATEGORIES).forEach((key) => {
-    const row = document.querySelector(`.cat-progress[data-category="${key}"]`);
+    const row = $(`.cat-progress[data-category="${key}"]`);
     const s = stats(state.todos.filter((todo) => todo.category === key));
     row.querySelector(".cat-progress__value").textContent = `${s.done}/${s.total} · ${s.percent}%`;
     setBar(row.querySelector(".bar__fill"), s.percent);
   });
 }
 
-function renderFilters() {
+function render() {
+  const visible = state.todos
+    .filter((todo) => state.filter === "all" || todo.category === state.filter)
+    // 미완료 먼저, 그 안에서는 만든 순서대로
+    .sort((a, b) => (a.completed - b.completed) || (a.createdAt - b.createdAt));
+
+  if (state.todos.length === 0) {
+    els.list.replaceChildren(el("li", "todo-list__empty", "할 일을 추가해 보세요"));
+  } else if (visible.length === 0) {
+    els.list.replaceChildren(el("li", "todo-list__empty", "이 카테고리에 할 일이 없어요"));
+  } else {
+    els.list.replaceChildren(...visible.map(renderTodo));
+  }
+
+  els.category.value = state.lastCategory;
   els.filters.querySelectorAll(".filter").forEach((btn) => {
     const active = btn.dataset.filter === state.filter;
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-pressed", String(active));
   });
-}
-
-function render() {
-  const visible = state.filter === "all"
-    ? state.todos
-    : state.todos.filter((todo) => todo.category === state.filter);
-  const fragment = document.createDocumentFragment();
-
-  if (state.todos.length === 0) {
-    fragment.append(el("li", "todo-list__empty", "할 일을 추가해 보세요"));
-  } else if (visible.length === 0) {
-    fragment.append(el("li", "todo-list__empty", "이 카테고리에 할 일이 없어요"));
-  } else {
-    sortTodos(visible).forEach((todo) => fragment.append(renderTodo(todo)));
-  }
-
-  els.list.replaceChildren(fragment);
-  els.category.value = state.lastCategory;
-  renderFilters();
   renderProgress();
-  applyPendingFocus();
+
+  // 다시 그리면 포커스가 사라지므로 지정된 요소로 옮긴다.
+  const target = pendingFocus && $(pendingFocus);
+  pendingFocus = null;
+  if (target) {
+    target.focus();
+    if (target.classList.contains("todo__edit-input")) target.select();
+  }
 }
 
 /* ===== 편집 ===== */
-
-function itemSelector(id, part) {
-  return `[data-id="${CSS.escape(id)}"] ${part}`;
-}
 
 function startEdit(id) {
   if (!findTodo(id)) return;
@@ -309,9 +290,8 @@ function startEdit(id) {
 }
 
 /**
- * 편집을 끝낸다. Enter와 blur가 연달아 와도 editingId를 먼저 비우므로 한 번만 실행된다.
- * @param {boolean} shouldSave 저장 여부 (Esc면 false)
- * @param {boolean} restoreFocus 키보드로 끝냈을 때 "수정" 버튼으로 포커스를 돌려준다
+ * 편집을 끝낸다. editingId를 먼저 비우므로 Enter와 blur가 연달아 와도 한 번만 실행된다.
+ * restoreFocus: 키보드로 끝냈으면 그 항목의 "수정" 버튼으로 포커스를 돌려준다.
  */
 function finishEdit(shouldSave, restoreFocus) {
   const id = editingId;
@@ -319,7 +299,6 @@ function finishEdit(shouldSave, restoreFocus) {
   const li = els.list.querySelector(`[data-id="${CSS.escape(id)}"]`);
   editingId = null;
   if (restoreFocus) pendingFocus = itemSelector(id, '[data-action="edit"]');
-
   if (shouldSave && li) {
     const title = li.querySelector(".todo__edit-input").value;
     const category = li.querySelector(".todo__edit-category").value;
@@ -340,21 +319,22 @@ function focusAfterDelete(id) {
 
 els.form.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (addTodo(els.title.value, els.category.value)) {
-    els.title.value = "";
-  }
+  if (addTodo(els.title.value, els.category.value)) els.title.value = "";
   els.title.focus();
 });
 
-els.category.addEventListener("change", () => {
-  setLastCategory(els.category.value);
+els.category.addEventListener("change", () => setLastCategory(els.category.value));
+
+els.filters.addEventListener("click", (event) => {
+  const btn = event.target.closest(".filter");
+  if (btn) setFilter(btn.dataset.filter);
 });
 
 /* 목록 이벤트는 <ul> 하나에 위임한다. */
-function itemId(target) {
+const itemId = (target) => {
   const li = target.closest("[data-id]");
   return li ? li.dataset.id : null;
-}
+};
 
 els.list.addEventListener("change", (event) => {
   if (!event.target.classList.contains("todo__check")) return;
@@ -365,17 +345,13 @@ els.list.addEventListener("change", (event) => {
 
 els.list.addEventListener("click", (event) => {
   const btn = event.target.closest("button[data-action]");
-  if (!btn) return;
-  const id = itemId(btn);
-  const todo = findTodo(id);
+  const todo = btn && findTodo(itemId(btn));
   if (!todo) return;
-
   if (btn.dataset.action === "edit") {
-    startEdit(id);
-  } else if (btn.dataset.action === "delete") {
-    if (!confirm(`'${todo.title}'을(를) 삭제할까요?`)) return;
-    pendingFocus = focusAfterDelete(id);
-    deleteTodo(id);
+    startEdit(todo.id);
+  } else if (btn.dataset.action === "delete" && confirm(`'${todo.title}'을(를) 삭제할까요?`)) {
+    pendingFocus = focusAfterDelete(todo.id);
+    removeTodos((t) => t.id === todo.id);
   }
 });
 
@@ -397,22 +373,59 @@ els.list.addEventListener("keydown", (event) => {
 /* 편집 영역(입력창 + select) 밖으로 포커스가 나가면 저장한다. */
 els.list.addEventListener("focusout", (event) => {
   const li = event.target.closest(".editing");
-  if (!li || li.contains(event.relatedTarget)) return;
-  finishEdit(true, false);
+  if (li && !li.contains(event.relatedTarget)) finishEdit(true, false);
+});
+
+els.clearCompleted.addEventListener("click", () => {
+  const count = stats(state.todos).done;
+  if (count === 0 || !confirm(`완료된 할 일 ${count}개를 삭제할까요?`)) return;
+  pendingFocus = "#new-title"; // 버튼이 비활성화되며 포커스를 잃으므로
+  removeTodos((t) => t.completed);
+});
+
+/* ===== 백업: 내보내기 / 가져오기 ===== */
+
+els.exportBtn.addEventListener("click", () => {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+  const link = el("a");
+  link.href = url;
+  link.download = `todo-backup-${date}.json`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+});
+
+els.importBtn.addEventListener("click", () => els.importFile.click());
+
+els.importFile.addEventListener("change", () => {
+  const file = els.importFile.files[0];
+  els.importFile.value = ""; // 같은 파일을 다시 골라도 change가 일어나도록
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    let todos = null;
+    try {
+      todos = normalizeTodos(JSON.parse(String(reader.result)).todos);
+    } catch (err) {
+      todos = null;
+    }
+    if (!todos) {
+      alert("올바른 백업 파일이 아니에요. 기존 할 일은 그대로 두었어요.");
+    } else if (confirm(`현재 할 일을 파일 내용(${todos.length}개)으로 바꿀까요?`)) {
+      replaceTodos(todos);
+    }
+  };
+  reader.onerror = () => alert("파일을 읽지 못했어요.");
+  reader.readAsText(file);
 });
 
 /* ===== 시작 ===== */
 
-els.filters.addEventListener("click", (event) => {
-  const btn = event.target.closest(".filter");
-  if (btn) setFilter(btn.dataset.filter);
-});
-
 state = load();
-els.today.textContent = new Date().toLocaleDateString("ko-KR", {
-  month: "long",
-  day: "numeric",
-  weekday: "short",
-});
+els.today.textContent = new Date().toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" });
 render();
 els.title.focus();

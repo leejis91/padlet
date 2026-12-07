@@ -325,8 +325,15 @@ select {
 /* 6. 하단 */
 .footer {
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
   margin-top: 16px;
+}
+
+.footer__backup {
+  display: flex;
+  gap: 4px;
 }
 
 /* 좁은 화면 */
@@ -369,6 +376,10 @@ select {
 
   .todo__actions {
     margin-left: auto;
+  }
+
+  .todo.editing .todo__edit-input {
+    flex-basis: 100%;
   }
 }
 

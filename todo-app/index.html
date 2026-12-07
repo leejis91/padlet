@@ -87,6 +87,12 @@
 
     <!-- 6. 하단 -->
     <footer class="footer">
+      <div class="footer__backup">
+        <button class="btn btn--text" type="button" id="export-btn">내보내기</button>
+        <button class="btn btn--text" type="button" id="import-btn">가져오기</button>
+        <input class="visually-hidden" type="file" id="import-file" accept=".json,application/json"
+               tabindex="-1" aria-hidden="true">
+      </div>
       <button class="btn btn--text" type="button" id="clear-completed">완료 항목 지우기</button>
     </footer>
   </main>

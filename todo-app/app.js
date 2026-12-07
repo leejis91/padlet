@@ -125,6 +125,12 @@ function deleteTodo(id) {
   commit();
 }
 
+function setFilter(filter) {
+  if (filter !== "all" && !(filter in CATEGORIES)) return;
+  state.filter = filter;
+  commit();
+}
+
 function setLastCategory(category) {
   if (!(category in CATEGORIES) || state.lastCategory === category) return;
   state.lastCategory = category;
@@ -138,6 +144,12 @@ const els = {
   title: document.getElementById("new-title"),
   category: document.getElementById("new-category"),
   list: document.getElementById("todo-list"),
+  today: document.getElementById("today"),
+  remaining: document.getElementById("remaining-count"),
+  overallValue: document.getElementById("overall-value"),
+  overallBar: document.getElementById("overall-bar"),
+  allDone: document.getElementById("all-done"),
+  filters: document.querySelector(".filters"),
 };
 
 /** 미완료 먼저, 그 안에서는 createdAt 오름차순 */
@@ -226,17 +238,59 @@ function applyPendingFocus() {
   if (target.classList.contains("todo__edit-input")) target.select();
 }
 
+/** 완료 수, 전체 수, 퍼센트(0으로 나누지 않음) */
+function stats(todos) {
+  const total = todos.length;
+  const done = todos.filter((todo) => todo.completed).length;
+  return { total, done, percent: total === 0 ? 0 : Math.round((done / total) * 100) };
+}
+
+function setBar(barEl, percent) {
+  barEl.parentElement.setAttribute("aria-valuenow", String(percent));
+  barEl.style.width = percent + "%";
+}
+
+function renderProgress() {
+  const overall = stats(state.todos);
+  els.overallValue.textContent = `${overall.done} / ${overall.total} 완료 · ${overall.percent}%`;
+  setBar(els.overallBar, overall.percent);
+  els.allDone.hidden = !(overall.total > 0 && overall.done === overall.total);
+  els.remaining.textContent = String(overall.total - overall.done);
+
+  Object.keys(CATEGORIES).forEach((key) => {
+    const row = document.querySelector(`.cat-progress[data-category="${key}"]`);
+    const s = stats(state.todos.filter((todo) => todo.category === key));
+    row.querySelector(".cat-progress__value").textContent = `${s.done}/${s.total} · ${s.percent}%`;
+    setBar(row.querySelector(".bar__fill"), s.percent);
+  });
+}
+
+function renderFilters() {
+  els.filters.querySelectorAll(".filter").forEach((btn) => {
+    const active = btn.dataset.filter === state.filter;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+
 function render() {
+  const visible = state.filter === "all"
+    ? state.todos
+    : state.todos.filter((todo) => todo.category === state.filter);
   const fragment = document.createDocumentFragment();
 
   if (state.todos.length === 0) {
     fragment.append(el("li", "todo-list__empty", "할 일을 추가해 보세요"));
+  } else if (visible.length === 0) {
+    fragment.append(el("li", "todo-list__empty", "이 카테고리에 할 일이 없어요"));
   } else {
-    sortTodos(state.todos).forEach((todo) => fragment.append(renderTodo(todo)));
+    sortTodos(visible).forEach((todo) => fragment.append(renderTodo(todo)));
   }
 
   els.list.replaceChildren(fragment);
   els.category.value = state.lastCategory;
+  renderFilters();
+  renderProgress();
   applyPendingFocus();
 }
 
@@ -349,6 +403,16 @@ els.list.addEventListener("focusout", (event) => {
 
 /* ===== 시작 ===== */
 
+els.filters.addEventListener("click", (event) => {
+  const btn = event.target.closest(".filter");
+  if (btn) setFilter(btn.dataset.filter);
+});
+
 state = load();
+els.today.textContent = new Date().toLocaleDateString("ko-KR", {
+  month: "long",
+  day: "numeric",
+  weekday: "short",
+});
 render();
 els.title.focus();

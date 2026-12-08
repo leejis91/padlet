@@ -144,7 +144,7 @@ Main character: a Korean woman in her early 20s with shoulder-length dark brown 
 **앵글:** 버스 내부 리어 와이드 → 푸시인
 
 ```
-Main character: a Korean woman in her early 20s with shoulder-length dark brown hair, soft see-through bangs and slightly inward-curled ends, bright eyes with a natural eye smile and light blush, wearing a navy blazer school-style uniform, white shirt, loose red ribbon, navy plaid pleated skirt, white socks, white sneakers and a mustard-yellow backpack, a yellow hair tie on her left wrist. Interior of a city bus from the back. the woman hops on, hurries down the aisle and drops into the window seat with a triumphant little fist pump. The camera pushes quickly down the aisle toward her. Style: Korean youth film, golden-hour to dusk light, warm orange and soft pink tones, soft film grain, realistic cinematic look, 16:9, 5 seconds, no text, no subtitles, consistent face and outfit.
+Main character: a Korean woman in her early 20s with shoulder-length dark brown hair, soft see-through bangs and slightly inward-curled ends, bright eyes with a natural eye smile and light blush, wearing a navy blazer school-style uniform, white shirt, loose red ribbon, navy plaid pleated skirt, white socks, white sneakers and a mustard-yellow backpack, a yellow hair tie on her left wrist. Interior of a city bus from the back. The woman hops on, hurries down the aisle and drops into the window seat with a triumphant little fist pump. The camera pushes quickly down the aisle toward her. Style: Korean youth film, golden-hour to dusk light, warm orange and soft pink tones, soft film grain, realistic cinematic look, 16:9, 5 seconds, no text, no subtitles, consistent face and outfit.
 ```
 
 ## 22 · Verse 2 · 이어폰 꽂고
@@ -228,7 +228,7 @@ Main character: a Korean woman in her early 20s with shoulder-length dark brown 
 **앵글:** 탑다운 슬로모션 낙하
 
 ```
-Main character: a Korean woman in her early 20s with shoulder-length dark brown hair, soft see-through bangs and slightly inward-curled ends, bright eyes with a natural eye smile and light blush, wearing a cream oversized hoodie, gray sweat shorts and yellow fuzzy socks, a yellow hair tie on her left wrist. Top-down camera above a fluffy bed. the woman falls backward onto the bed in slow motion, arms spread wide, hair fanning out on the pillow; the camera slowly descends and rotates toward her face. Style: cozy Korean youth film, warm lamp light at night, soft film grain, realistic cinematic look, 16:9, 5 seconds, no text, no subtitles, consistent face and outfit.
+Main character: a Korean woman in her early 20s with shoulder-length dark brown hair, soft see-through bangs and slightly inward-curled ends, bright eyes with a natural eye smile and light blush, wearing a cream oversized hoodie, gray sweat shorts and yellow fuzzy socks, a yellow hair tie on her left wrist. Top-down camera above a fluffy bed. The woman falls backward onto the bed in slow motion, arms spread wide, hair fanning out on the pillow; the camera slowly descends and rotates toward her face. Style: cozy Korean youth film, warm lamp light at night, soft film grain, realistic cinematic look, 16:9, 5 seconds, no text, no subtitles, consistent face and outfit.
 ```
 
 ## 34 · Chorus 2 · 이 주말
@@ -326,5 +326,5 @@ Main character: a Korean woman in her early 20s with shoulder-length dark brown 
 **앵글:** 실내 리버스 와이드 풀백 → 화이트
 
 ```
-Main character: a Korean woman in her early 20s with shoulder-length dark brown hair, soft see-through bangs and slightly inward-curled ends, bright eyes with a natural eye smile and light blush, wearing a navy blazer school-style uniform, white shirt, loose red ribbon, navy plaid pleated skirt, white socks, white sneakers and a mustard-yellow backpack, a yellow hair tie on her left wrist. Reverse wide shot from inside the house. the woman spreads her arms wide in the backlit doorway, laughing. The camera slowly pulls back and rises, the light blooms brighter and the shot fades to white. Style: Korean youth film, golden-hour to dusk light, warm orange and soft pink tones, soft film grain, realistic cinematic look, 16:9, 5 seconds, no text, no subtitles, consistent face and outfit.
+Main character: a Korean woman in her early 20s with shoulder-length dark brown hair, soft see-through bangs and slightly inward-curled ends, bright eyes with a natural eye smile and light blush, wearing a navy blazer school-style uniform, white shirt, loose red ribbon, navy plaid pleated skirt, white socks, white sneakers and a mustard-yellow backpack, a yellow hair tie on her left wrist. Reverse wide shot from inside the house. The woman spreads her arms wide in the backlit doorway, laughing. The camera slowly pulls back and rises, the light blooms brighter and the shot fades to white. Style: Korean youth film, golden-hour to dusk light, warm orange and soft pink tones, soft film grain, realistic cinematic look, 16:9, 5 seconds, no text, no subtitles, consistent face and outfit.
 ```
